@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isValidISODate, todayISO } from "@/lib/date";
 import DateNav from "@/components/DateNav";
 import AddProductivityEntry from "./AddProductivityEntry";
-import ProductivityEntryRow from "./ProductivityEntryRow";
+import TodoList from "./TodoList";
 import type { ProductivityLogRow } from "./types";
 
 export default async function ProductivityPage({
@@ -17,11 +17,14 @@ export default async function ProductivityPage({
 
   const { data: entries } = await supabase
     .from("productivity_logs")
-    .select("id, logged_date, task, category, duration_min, completed, note, created_at")
+    .select("*")
     .eq("logged_date", date)
     .order("created_at", { ascending: true });
 
-  const rows = (entries ?? []) as ProductivityLogRow[];
+  // Manuelle Reihenfolge zuerst; noch nicht einsortierte (neue) Einträge ans Ende.
+  const rows = ((entries ?? []) as ProductivityLogRow[]).sort(
+    (a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER)
+  );
   const totalDuration = rows.reduce((sum, r) => sum + (r.duration_min ?? 0), 0);
   const completedCount = rows.filter((r) => r.completed).length;
 
@@ -47,11 +50,7 @@ export default async function ProductivityPage({
             Noch keine Einträge für diesen Tag.
           </p>
         ) : (
-          <ul className="divide-y divide-black/10 dark:divide-white/10">
-            {rows.map((entry) => (
-              <ProductivityEntryRow key={entry.id} entry={entry} />
-            ))}
-          </ul>
+          <TodoList key={date} entries={rows} />
         )}
       </section>
     </>

@@ -7,4 +7,7 @@ export interface ProductivityLogRow {
   completed: boolean;
   note: string | null;
   created_at: string;
+  // fehlen, solange supabase/todos_priority.sql nicht ausgeführt wurde
+  priority?: number;
+  position?: number | null;
 }

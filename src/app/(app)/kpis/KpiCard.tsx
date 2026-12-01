@@ -1,5 +1,6 @@
 "use client";
 
+import EntryActions from "@/components/EntryActions";
 import { useState, useTransition } from "react";
 import { todayISO, formatDateDisplay } from "@/lib/date";
 import type { KpiEntryRow, KpiRow } from "./types";
@@ -168,14 +169,7 @@ function KpiEntryItem({ entry, unit }: { entry: KpiEntryRow; unit: string | null
             </button>
           </>
         ) : (
-          <>
-            <button onClick={() => setEditing(true)} className="underline underline-offset-2">
-              Korrigieren
-            </button>
-            <button onClick={remove} disabled={pending} className="underline underline-offset-2 text-red-600 dark:text-red-400">
-              Löschen
-            </button>
-          </>
+          <EntryActions onEdit={() => setEditing(true)} onDelete={remove} disabled={pending} />
         )}
       </div>
       {error && <span className="text-red-600 dark:text-red-400">{error}</span>}

@@ -19,6 +19,7 @@ export interface UpdateProductivityEntryInput {
   durationMin?: number | null;
   completed?: boolean;
   note?: string | null;
+  priority?: number;
 }
 
 async function requireUser() {
@@ -57,6 +58,7 @@ export async function updateProductivityEntry(input: UpdateProductivityEntryInpu
   if (input.durationMin !== undefined) updates.duration_min = input.durationMin;
   if (input.completed !== undefined) updates.completed = input.completed;
   if (input.note !== undefined) updates.note = input.note;
+  if (input.priority !== undefined) updates.priority = input.priority;
 
   const { error } = await supabase
     .from("productivity_logs")
@@ -81,4 +83,23 @@ export async function deleteProductivityEntry(id: string) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/productivity");
+}
+
+/** Speichert die Reihenfolge der Einträge eines Tages (Index = Position). */
+export async function reorderProductivityEntries(orderedIds: string[]) {
+  const { supabase, user } = await requireUser();
+
+  const results = await Promise.all(
+    orderedIds.map((id, position) =>
+      supabase
+        .from("productivity_logs")
+        .update({ position })
+        .eq("id", id)
+        .eq("user_id", user.id)
+    )
+  );
+  const failed = results.find((r) => r.error);
+
+  revalidatePath("/productivity");
+  if (failed?.error) throw new Error(failed.error.message);
 }

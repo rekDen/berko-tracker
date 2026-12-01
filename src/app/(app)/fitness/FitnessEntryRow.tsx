@@ -1,5 +1,6 @@
 "use client";
 
+import EntryActions from "@/components/EntryActions";
 import { useState, useTransition } from "react";
 import type { FitnessLogRow } from "./types";
 import { deleteFitnessEntry, updateFitnessEntry } from "./actions";
@@ -103,14 +104,7 @@ export default function FitnessEntryRow({ entry }: { entry: FitnessLogRow }) {
           <p className="text-xs italic text-black/60 dark:text-white/60">„{entry.note}“</p>
         )}
       </div>
-      <div className="flex gap-3 text-xs shrink-0">
-        <button onClick={() => setEditing(true)} className="underline underline-offset-2">
-          Korrigieren
-        </button>
-        <button onClick={remove} disabled={pending} className="underline underline-offset-2 text-red-600 dark:text-red-400">
-          Löschen
-        </button>
-      </div>
+      <EntryActions onEdit={() => setEditing(true)} onDelete={remove} disabled={pending} />
     </li>
   );
 }

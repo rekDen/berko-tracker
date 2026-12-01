@@ -342,3 +342,8 @@ create policy "tips_update_own" on public.tips for update to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 grant select, insert, update on public.tips to authenticated;
+
+-- 9) Todo-Priorität und Reihenfolge – siehe auch supabase/todos_priority.sql
+alter table public.productivity_logs
+  add column if not exists priority smallint not null default 0 check (priority between 0 and 5),
+  add column if not exists position integer;
