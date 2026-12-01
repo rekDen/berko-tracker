@@ -31,6 +31,12 @@ async function requireUser() {
   return { supabase, user };
 }
 
+function describeError(message: string): string {
+  return /\b(priority|position)\b.*(column|schema cache)|column.*\b(priority|position)\b/i.test(message)
+    ? "Datenbank-Spalten fehlen: Bitte supabase/todos_priority.sql im Supabase SQL Editor ausführen."
+    : message;
+}
+
 export async function addProductivityEntry(input: AddProductivityEntryInput) {
   const { supabase, user } = await requireUser();
 
@@ -66,7 +72,7 @@ export async function updateProductivityEntry(input: UpdateProductivityEntryInpu
     .eq("id", input.id)
     .eq("user_id", user.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(describeError(error.message));
 
   revalidatePath("/productivity");
 }
@@ -101,5 +107,5 @@ export async function reorderProductivityEntries(orderedIds: string[]) {
   const failed = results.find((r) => r.error);
 
   revalidatePath("/productivity");
-  if (failed?.error) throw new Error(failed.error.message);
+  if (failed?.error) throw new Error(describeError(failed.error.message));
 }

@@ -9,11 +9,13 @@ import { deleteProductivityEntry, updateProductivityEntry } from "./actions";
 export default function ProductivityEntryRow({
   entry,
   dragging,
-  dragHandle,
+  onDragStart,
+  onMoveKey,
 }: {
   entry: ProductivityLogRow;
   dragging: boolean;
-  dragHandle: React.ReactNode;
+  onDragStart: (event: React.PointerEvent<HTMLLIElement>) => void;
+  onMoveKey: (event: React.KeyboardEvent) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -83,7 +85,7 @@ export default function ProductivityEntryRow({
 
   if (editing) {
     return (
-      <li data-todo-id={entry.id} className="py-3 flex flex-col gap-2">
+      <li data-todo-id={entry.id} className="flex flex-col gap-2 rounded-lg border border-black/10 dark:border-white/10 p-3">
         <div className="flex items-center justify-between gap-2">
           <input
             type="text"
@@ -124,11 +126,23 @@ export default function ProductivityEntryRow({
   return (
     <li
       data-todo-id={entry.id}
-      className={`py-3 flex flex-col gap-1 ${dragging ? "bg-black/5 dark:bg-white/10" : ""}`}
+      tabIndex={0}
+      onPointerDown={onDragStart}
+      onKeyDown={(e) => {
+        // nur wenn die Karte selbst fokussiert ist, nicht Checkbox oder Buttons darin
+        if (e.target === e.currentTarget) onMoveKey(e);
+      }}
+      // verhindert das native Ziehen von Text in Firefox
+      onDragStart={(e) => e.preventDefault()}
+      title="Ziehen zum Verschieben (oder Pfeiltasten)"
+      className={`flex flex-col gap-1 rounded-lg border p-3 select-none cursor-grab bg-background ${
+        dragging
+          ? "relative z-10 cursor-grabbing border-black/30 dark:border-white/30 shadow-lg"
+          : "border-black/10 dark:border-white/10 hover:border-black/25 dark:hover:border-white/25"
+      }`}
     >
       <div className="flex items-center gap-2">
-        {dragHandle}
-        <label className="flex flex-1 items-center gap-2 min-w-0 cursor-pointer">
+        <label className="flex flex-1 items-center gap-2 min-w-0">
           <input type="checkbox" checked={completed} onChange={toggleCompleted} />
           <div className="min-w-0">
             <p className={`text-sm font-medium truncate ${completed ? "line-through text-black/40 dark:text-white/40" : ""}`}>
@@ -142,11 +156,11 @@ export default function ProductivityEntryRow({
           </div>
         </label>
         <EntryActions onEdit={() => setEditing(true)} onDelete={remove} disabled={pending} />
+        <div className="shrink-0">
+          <StarRating value={priority} onChange={changePriority} />
+        </div>
       </div>
-      <div className="pl-8">
-        <StarRating value={priority} onChange={changePriority} />
-      </div>
-      {error && <p className="pl-8 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </li>
   );
 }
