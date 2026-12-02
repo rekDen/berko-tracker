@@ -2,9 +2,12 @@
 export default function EntryActions({
   onEdit,
   onDelete,
+  onMove,
   disabled,
 }: {
   onEdit: () => void;
+  /** Optional: zeigt ein Kalender-Icon zum Verschieben auf einen anderen Tag. */
+  onMove?: () => void;
   onDelete: () => void;
   disabled?: boolean;
 }) {
@@ -24,6 +27,21 @@ export default function EntryActions({
           <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
         </Icon>
       </button>
+      {onMove && (
+        <button
+          type="button"
+          onClick={onMove}
+          title="Auf anderen Tag verschieben"
+          aria-label="Auf anderen Tag verschieben"
+          className={`${base} text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/10 hover:text-foreground`}
+        >
+          <Icon>
+            <rect x="3" y="4" width="18" height="17" rx="2" />
+            <path d="M3 9h18M8 2v4M16 2v4" />
+            <path d="M9 15h6m-2.5-2.5L15 15l-2.5 2.5" />
+          </Icon>
+        </button>
+      )}
       <button
         type="button"
         onClick={onDelete}

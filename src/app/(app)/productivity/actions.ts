@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isValidISODate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AddProductivityEntryInput {
@@ -108,4 +109,20 @@ export async function reorderProductivityEntries(orderedIds: string[]) {
 
   revalidatePath("/productivity");
   if (failed?.error) throw new Error(describeError(failed.error.message));
+}
+
+/** Verschiebt eine Aufgabe auf einen anderen Tag (ans Ende der dortigen Liste). */
+export async function moveProductivityEntry(id: string, newDate: string) {
+  if (!isValidISODate(newDate)) throw new Error("Ungültiges Datum");
+  const { supabase, user } = await requireUser();
+
+  const { error } = await supabase
+    .from("productivity_logs")
+    .update({ logged_date: newDate, position: null })
+    .eq("id", id)
+    .eq("user_id", user.id);
+
+  if (error) throw new Error(describeError(error.message));
+
+  revalidatePath("/productivity");
 }

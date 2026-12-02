@@ -4,7 +4,8 @@ import { useOptimistic, useState, useTransition } from "react";
 import EntryActions from "@/components/EntryActions";
 import StarRating from "./StarRating";
 import type { ProductivityLogRow } from "./types";
-import { deleteProductivityEntry, updateProductivityEntry } from "./actions";
+import { addDaysISO } from "@/lib/date";
+import { deleteProductivityEntry, moveProductivityEntry, updateProductivityEntry } from "./actions";
 
 export default function ProductivityEntryRow({
   entry,
@@ -23,6 +24,9 @@ export default function ProductivityEntryRow({
   // Sofort anzeigen, was angeklickt wurde – gespeichert wird im Hintergrund.
   const [completed, setCompleted] = useOptimistic(entry.completed);
   const [priority, setPriority] = useOptimistic(entry.priority ?? 0);
+  const [moved, setMoved] = useOptimistic(false);
+  const [moving, setMoving] = useState(false);
+  const [targetDate, setTargetDate] = useState(addDaysISO(entry.logged_date, 1));
 
   const [form, setForm] = useState({
     task: entry.task,
@@ -73,6 +77,20 @@ export default function ProductivityEntryRow({
     });
   }
 
+  function moveTo(date: string) {
+    if (!date || date === entry.logged_date) return;
+    setError(null);
+    startTransition(async () => {
+      setMoved(true); // Karte sofort ausblenden
+      try {
+        await moveProductivityEntry(entry.id, date);
+        setMoving(false);
+      } catch (err) {
+        setError((err as Error).message);
+      }
+    });
+  }
+
   function remove() {
     startTransition(async () => {
       try {
@@ -82,6 +100,8 @@ export default function ProductivityEntryRow({
       }
     });
   }
+
+  if (moved) return null;
 
   if (editing) {
     return (
@@ -155,11 +175,45 @@ export default function ProductivityEntryRow({
             </p>
           </div>
         </label>
-        <EntryActions onEdit={() => setEditing(true)} onDelete={remove} disabled={pending} />
+        <EntryActions
+          onEdit={() => setEditing(true)}
+          onMove={() => setMoving((m) => !m)}
+          onDelete={remove}
+          disabled={pending}
+        />
         <div className="shrink-0">
           <StarRating value={priority} onChange={changePriority} />
         </div>
       </div>
+      {moving && (
+        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span className="text-black/60 dark:text-white/60">Verschieben auf:</span>
+          <button
+            type="button"
+            onClick={() => moveTo(addDaysISO(entry.logged_date, 1))}
+            className="rounded-md border border-black/15 dark:border-white/15 px-2 py-1"
+          >
+            Nächster Tag
+          </button>
+          <input
+            type="date"
+            value={targetDate}
+            onChange={(e) => setTargetDate(e.target.value)}
+            className="rounded-md border border-black/15 dark:border-white/15 bg-transparent px-2 py-1"
+          />
+          <button
+            type="button"
+            onClick={() => moveTo(targetDate)}
+            disabled={!targetDate || targetDate === entry.logged_date}
+            className="rounded-md bg-foreground text-background px-2 py-1 font-medium disabled:opacity-50"
+          >
+            Verschieben
+          </button>
+          <button type="button" onClick={() => setMoving(false)} className="underline underline-offset-2 text-black/50 dark:text-white/50">
+            Abbrechen
+          </button>
+        </div>
+      )}
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </li>
   );
